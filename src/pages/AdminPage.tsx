@@ -742,6 +742,7 @@ export function AdminPage() {
                   {session.currentQuestionIndex >= 0 && (
                     <div className="mt-5 space-y-4">
                       <CountdownTimer
+                        key={`${session.currentQuestionIndex}-${session.questionEndsAt ?? 'none'}`}
                         phase={session.phase}
                         endsAt={session.questionEndsAt}
                         clockOffsetMs={clockOffsetMs}

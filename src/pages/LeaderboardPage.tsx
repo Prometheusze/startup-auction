@@ -105,6 +105,7 @@ export function LeaderboardPage() {
               </span>
             </div>
             <CountdownTimer
+              key={`${session.currentQuestionIndex}-${session.questionEndsAt ?? 'none'}`}
               phase={session.phase}
               endsAt={session.questionEndsAt}
               clockOffsetMs={clockOffsetMs}

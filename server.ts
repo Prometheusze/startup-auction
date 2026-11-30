@@ -33,6 +33,7 @@ async function bootstrap(): Promise<void> {
       serverNow: Date.now(),
       storage: supabase.connected ? 'supabase+sqlite' : 'local-sqlite',
       supabaseConfigured: supabase.configured,
+      ...(supabase.lastError ? { supabaseMessage: supabase.lastError } : {}),
     });
   });
   app.use('/api/auth', authRouter);

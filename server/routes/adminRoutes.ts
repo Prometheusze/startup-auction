@@ -56,6 +56,7 @@ adminRouter.put('/quizzes/:quizId', async (req, res) => {
       res.status(404).json({ error: 'Quiz not found.' });
       return;
     }
+    quizEngine.syncAfterQuizMutation();
     res.json({ quiz: updated });
   } catch (err) {
     handleServerError(res, 'updateQuiz', err);
@@ -69,6 +70,7 @@ adminRouter.delete('/quizzes/:quizId', async (req, res) => {
       res.status(404).json({ error: 'Quiz not found.' });
       return;
     }
+    quizEngine.syncAfterQuizMutation();
     res.json({ ok: true });
   } catch (err) {
     handleServerError(res, 'deleteQuiz', err);
@@ -136,6 +138,7 @@ adminRouter.post('/quizzes/:quizId/questions', async (req, res) => {
       explanation,
     });
 
+    quizEngine.syncAfterQuizMutation();
     res.status(201).json({ question, questions: await storage.listQuestionsForQuiz(quiz.id) });
   } catch (err) {
     handleServerError(res, 'saveQuestion', err);
@@ -149,6 +152,7 @@ adminRouter.delete('/quizzes/:quizId/questions/:questionId', async (req, res) =>
       res.status(404).json({ error: 'Question not found.' });
       return;
     }
+    quizEngine.syncAfterQuizMutation();
     res.json({ ok: true, questions: await storage.listQuestionsForQuiz(req.params.quizId) });
   } catch (err) {
     handleServerError(res, 'deleteQuestion', err);
@@ -161,6 +165,7 @@ adminRouter.post('/quizzes/:quizId/questions/reorder', async (req, res) => {
       ? req.body.orderedIds.filter((id: unknown): id is string => typeof id === 'string')
       : [];
     const questions = await storage.reorderQuestions(req.params.quizId, orderedIds);
+    quizEngine.syncAfterQuizMutation();
     res.json({ questions });
   } catch (err) {
     handleServerError(res, 'reorderQuestions', err);

@@ -35,6 +35,14 @@ class QuizEngine {
     }
   }
 
+  syncAfterQuizMutation(): void {
+    const active = storage.getActiveSession();
+    if (!active || active.phase !== 'active') {
+      this.clearLockTimer();
+    }
+    this.notifyChange();
+  }
+
   private clearLockTimer(): void {
     if (this.lockTimer) {
       clearTimeout(this.lockTimer);

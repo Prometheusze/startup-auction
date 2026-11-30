@@ -880,7 +880,7 @@ export async function hydrateFromSupabase(): Promise<void> {
       subsRes.error;
 
     if (firstError) {
-      markSupabaseHealthy(false);
+      markSupabaseHealthy(false, firstError.message);
       console.warn(
         `[Supabase] Connected, but tables are not ready yet (${firstError.message}). Run supabase/schema.sql in Supabase SQL Editor. Continuing with local SQLite.`,
       );
@@ -888,25 +888,44 @@ export async function hydrateFromSupabase(): Promise<void> {
     }
 
     const tx = db.transaction(() => {
-      const insertCred = db.prepare(
-        'INSERT OR REPLACE INTO admin_credentials (id, password_hash, salt, created_at) VALUES (?, ?, ?, ?)',
-      );
+      const upsertCred = db.prepare(`
+        INSERT INTO admin_credentials (id, password_hash, salt, created_at)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          password_hash = excluded.password_hash,
+          salt = excluded.salt,
+          created_at = excluded.created_at
+      `);
       for (const r of credRes.data ?? []) {
-        insertCred.run(r.id, r.password_hash, r.salt, Number(r.created_at));
+        upsertCred.run(r.id, r.password_hash, r.salt, Number(r.created_at));
       }
 
-      const insertQuiz = db.prepare(
-        'INSERT OR REPLACE INTO quizzes (id, title, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
-      );
+      const upsertQuiz = db.prepare(`
+        INSERT INTO quizzes (id, title, description, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          title = excluded.title,
+          description = excluded.description,
+          created_at = excluded.created_at,
+          updated_at = excluded.updated_at
+      `);
       for (const r of quizzesRes.data ?? []) {
-        insertQuiz.run(r.id, r.title, r.description ?? '', Number(r.created_at), Number(r.updated_at));
+        upsertQuiz.run(r.id, r.title, r.description ?? '', Number(r.created_at), Number(r.updated_at));
       }
 
-      const insertQuestion = db.prepare(
-        'INSERT OR REPLACE INTO questions (id, quiz_id, order_index, prompt, options_json, correct_option_index, explanation) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      );
+      const upsertQuestion = db.prepare(`
+        INSERT INTO questions (id, quiz_id, order_index, prompt, options_json, correct_option_index, explanation)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          quiz_id = excluded.quiz_id,
+          order_index = excluded.order_index,
+          prompt = excluded.prompt,
+          options_json = excluded.options_json,
+          correct_option_index = excluded.correct_option_index,
+          explanation = excluded.explanation
+      `);
       for (const r of questionsRes.data ?? []) {
-        insertQuestion.run(
+        upsertQuestion.run(
           r.id,
           r.quiz_id,
           Number(r.order_index),
@@ -917,14 +936,24 @@ export async function hydrateFromSupabase(): Promise<void> {
         );
       }
 
-      const insertSess = db.prepare(`
-        INSERT OR REPLACE INTO sessions (
+      const upsertSess = db.prepare(`
+        INSERT INTO sessions (
           id, quiz_id, join_code, title, phase, current_question_index,
           question_started_at, question_ends_at, created_at, ended_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          quiz_id = excluded.quiz_id,
+          join_code = excluded.join_code,
+          title = excluded.title,
+          phase = excluded.phase,
+          current_question_index = excluded.current_question_index,
+          question_started_at = excluded.question_started_at,
+          question_ends_at = excluded.question_ends_at,
+          created_at = excluded.created_at,
+          ended_at = excluded.ended_at
       `);
       for (const r of sessionsRes.data ?? []) {
-        insertSess.run(
+        upsertSess.run(
           r.id,
           r.quiz_id,
           r.join_code,
@@ -938,14 +967,25 @@ export async function hydrateFromSupabase(): Promise<void> {
         );
       }
 
-      const insertTeam = db.prepare(`
-        INSERT OR REPLACE INTO teams (
+      const upsertTeam = db.prepare(`
+        INSERT INTO teams (
           id, session_id, name, captain_name, total_score, correct_count,
           answered_count, total_response_ms, last_delta, prev_rank, joined_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          session_id = excluded.session_id,
+          name = excluded.name,
+          captain_name = excluded.captain_name,
+          total_score = excluded.total_score,
+          correct_count = excluded.correct_count,
+          answered_count = excluded.answered_count,
+          total_response_ms = excluded.total_response_ms,
+          last_delta = excluded.last_delta,
+          prev_rank = excluded.prev_rank,
+          joined_at = excluded.joined_at
       `);
       for (const r of teamsRes.data ?? []) {
-        insertTeam.run(
+        upsertTeam.run(
           r.id,
           r.session_id,
           r.name,
@@ -960,14 +1000,23 @@ export async function hydrateFromSupabase(): Promise<void> {
         );
       }
 
-      const insertSub = db.prepare(`
-        INSERT OR REPLACE INTO submissions (
+      const upsertSub = db.prepare(`
+        INSERT INTO submissions (
           id, session_id, question_id, team_id, option_index,
           is_correct, points_awarded, elapsed_ms, submitted_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          session_id = excluded.session_id,
+          question_id = excluded.question_id,
+          team_id = excluded.team_id,
+          option_index = excluded.option_index,
+          is_correct = excluded.is_correct,
+          points_awarded = excluded.points_awarded,
+          elapsed_ms = excluded.elapsed_ms,
+          submitted_at = excluded.submitted_at
       `);
       for (const r of subsRes.data ?? []) {
-        insertSub.run(
+        upsertSub.run(
           r.id,
           r.session_id,
           r.question_id,
@@ -985,8 +1034,8 @@ export async function hydrateFromSupabase(): Promise<void> {
     markSupabaseHealthy(true);
     console.log('[Supabase] Hydrated quiz persistence via @supabase/server.');
   } catch (err: unknown) {
-    markSupabaseHealthy(false);
     const message = err instanceof Error ? err.message : String(err);
+    markSupabaseHealthy(false, message);
     console.warn(`[Supabase] Hydration skipped (${message}). Continuing with local SQLite.`);
   }
 }

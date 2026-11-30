@@ -81,3 +81,24 @@ ALTER TABLE public.questions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.teams ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.submissions ENABLE ROW LEVEL SECURITY;
+
+-- Restrict direct anon/authenticated table access and ensure trusted server role has full access
+REVOKE ALL ON TABLE
+  public.admin_credentials,
+  public.quizzes,
+  public.questions,
+  public.sessions,
+  public.teams,
+  public.submissions
+FROM anon, authenticated;
+
+GRANT USAGE ON SCHEMA public TO service_role;
+
+GRANT ALL ON TABLE
+  public.admin_credentials,
+  public.quizzes,
+  public.questions,
+  public.sessions,
+  public.teams,
+  public.submissions
+TO service_role;
