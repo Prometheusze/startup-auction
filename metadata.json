@@ -1,0 +1,8 @@
+{
+  "name": "The Syndicate — Live Quiz Platform",
+  "description": "High-stakes real-time team quiz hosting platform with 50-second server-timed rounds, speed-based scoring, admin stage controls, and live leaderboard synchronization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
